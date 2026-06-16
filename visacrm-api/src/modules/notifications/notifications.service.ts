@@ -4,11 +4,14 @@ import { Model, Types } from 'mongoose';
 import { Notification, NotificationDocument } from '../../database/schemas/notification.schema';
 import { NotificationChannel, NotificationType } from '@visacrm/shared';
 
+import { ChatGateway } from '../communication/chat.gateway';
+
 @Injectable()
 export class NotificationsService {
   constructor(
     @InjectModel(Notification.name)
     private readonly notificationModel: Model<NotificationDocument>,
+    private readonly chatGateway: ChatGateway,
   ) {}
 
   private objectId(value: string, label: string) {
@@ -28,7 +31,7 @@ export class NotificationsService {
     channel?: NotificationChannel;
     scheduledFor?: string;
   }) {
-    return this.notificationModel.create({
+    const notification = await this.notificationModel.create({
       tenantId: this.objectId(input.tenantId, 'tenant ID'),
       userId: this.objectId(input.userId, 'user ID'),
       type: input.type,
@@ -39,6 +42,20 @@ export class NotificationsService {
       scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : undefined,
       sentAt: input.channel && input.channel !== NotificationChannel.IN_APP ? new Date() : undefined,
     });
+
+    if (notification.channel === NotificationChannel.IN_APP && this.chatGateway.server) {
+      this.chatGateway.server.to(`user_${input.userId}`).emit('notification_received', {
+        _id: notification._id.toString(),
+        title: notification.title,
+        message: notification.message,
+        type: notification.type,
+        data: notification.data,
+        isRead: false,
+        createdAt: notification.createdAt,
+      });
+    }
+
+    return notification;
   }
 
   async findMine(userId: string, tenantId: string, unreadOnly = false, limit = 50) {

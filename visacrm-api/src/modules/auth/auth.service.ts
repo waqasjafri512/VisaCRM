@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -184,5 +184,62 @@ export class AuthService {
         tenantId: user.tenantId,
       },
     };
+  }
+
+  async forgotPassword(email: string, tenantId?: string) {
+    const filter: Record<string, any> = { email: email.toLowerCase().trim() };
+    if (tenantId) {
+      filter.tenantId = new Types.ObjectId(tenantId);
+    }
+    
+    const user = await this.userModel.findOne(filter);
+    if (!user) {
+      return { message: 'If the email exists in our system, a password reset link has been sent.' };
+    }
+
+    const token = this.jwtService.sign(
+      { userId: user._id.toString(), type: 'password-reset' },
+      { secret: this.configService.get<string>('JWT_SECRET'), expiresIn: '1h' },
+    );
+
+    user.resetPasswordToken = token;
+    user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    await user.save();
+
+    console.log(`[PASSWORD RESET] Link: http://localhost:5173/reset-password?token=${token}`);
+
+    return { message: 'If the email exists in our system, a password reset link has been sent.' };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    let payload: any;
+    try {
+      payload = this.jwtService.verify(token, {
+        secret: this.configService.get<string>('JWT_SECRET'),
+      });
+    } catch (err) {
+      throw new BadRequestException('Invalid or expired password reset token.');
+    }
+
+    if (payload.type !== 'password-reset') {
+      throw new BadRequestException('Invalid token type.');
+    }
+
+    const user = await this.userModel.findOne({
+      _id: new Types.ObjectId(payload.userId),
+      resetPasswordToken: token,
+      resetPasswordExpires: { $gt: new Date() },
+    }).select('+passwordHash +resetPasswordToken +resetPasswordExpires');
+
+    if (!user) {
+      throw new BadRequestException('Invalid or expired password reset token.');
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    return { success: true, message: 'Password has been reset successfully.' };
   }
 }

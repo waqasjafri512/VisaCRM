@@ -104,9 +104,14 @@ export function LoginPage() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-            Password
-          </label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Password
+            </label>
+            <Link to="/forgot-password" style={{ fontSize: '11px', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>
+              Forgot password?
+            </Link>
+          </div>
           <input
             type="password"
             required

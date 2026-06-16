@@ -197,39 +197,49 @@ export function CustomerDocuments() {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '400px', overflowY: 'auto' }}>
-                {checklistData?.checklist?.map((item: any) => (
-                  <div
-                    key={item.documentName}
-                    style={{
-                      padding: '12px',
-                      borderRadius: 'var(--border-radius-sm)',
-                      backgroundColor: 'var(--bg-tertiary)',
-                      borderLeft: `4px solid ${item.uploaded ? getStatusColor(item.status || DocumentStatus.UPLOADED) : 'var(--text-tertiary)'}`,
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px'
-                    }}
-                  >
-                    <div>
-                      <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 600 }}>
-                        {item.documentName} {item.isRequired && <span style={{ color: 'var(--color-error)' }}>*</span>}
-                      </h4>
-                      <p style={{ margin: '4px 0 0', fontSize: '11px', color: 'var(--text-secondary)' }}>{item.description}</p>
-                    </div>
+                {checklistData?.checklist?.map((item: any) => {
+                  const matchingUploaded = uploadedDocs.find((d: any) => d.documentType === item.documentName);
+                  const latestReview = matchingUploaded?.reviews?.[matchingUploaded.reviews.length - 1];
+                  return (
+                    <div
+                      key={item.documentName}
+                      style={{
+                        padding: '12px',
+                        borderRadius: 'var(--border-radius-sm)',
+                        backgroundColor: 'var(--bg-tertiary)',
+                        borderLeft: `4px solid ${item.uploaded ? getStatusColor(item.status || DocumentStatus.UPLOADED) : 'var(--text-tertiary)'}`,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', width: '100%' }}>
+                        <div>
+                          <h4 style={{ margin: 0, fontSize: '13px', fontWeight: 600 }}>
+                            {item.documentName} {item.isRequired && <span style={{ color: 'var(--color-error)' }}>*</span>}
+                          </h4>
+                          <p style={{ margin: '4px 0 0', fontSize: '11px', color: 'var(--text-secondary)' }}>{item.description}</p>
+                        </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                      <span style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        color: item.uploaded ? getStatusColor(item.status || DocumentStatus.UPLOADED) : 'var(--text-tertiary)'
-                      }}>
-                        {item.uploaded ? (item.status || 'UPLOADED') : 'PENDING'}
-                      </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                          <span style={{
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            color: item.uploaded ? getStatusColor(item.status || DocumentStatus.UPLOADED) : 'var(--text-tertiary)'
+                          }}>
+                            {item.uploaded ? (item.status || 'UPLOADED') : 'PENDING'}
+                          </span>
+                        </div>
+                      </div>
+                      {latestReview?.comments && item.status === DocumentStatus.REJECTED && (
+                        <div style={{ fontSize: '11px', color: 'var(--color-error)', background: 'rgba(239, 68, 68, 0.05)', padding: '6px 8px', borderRadius: '4px', borderLeft: '2px solid var(--color-error)', marginTop: '4px', alignSelf: 'stretch' }}>
+                          <strong>Feedback:</strong> {latestReview.comments}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -336,53 +346,60 @@ export function CustomerDocuments() {
                       backgroundColor: 'var(--bg-tertiary)',
                       border: '1px solid var(--border-color)',
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center'
+                      flexDirection: 'column',
+                      gap: '8px'
                     }}
                   >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '200px' }}>
-                        {doc.fileName}
-                      </span>
-                      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                        {doc.documentType} · {Math.round(doc.fileSize / 1024)} KB
-                      </span>
-                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '200px' }}>
+                          {doc.fileName}
+                        </span>
+                        <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                          {doc.documentType} · {Math.round(doc.fileSize / 1024)} KB
+                        </span>
+                      </div>
 
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <span style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        color: getStatusColor(doc.status)
-                      }}>
-                        {doc.status}
-                      </span>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <span style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: getStatusColor(doc.status)
+                        }}>
+                          {doc.status}
+                        </span>
 
-                      <a
-                        href={`${((import.meta as any).env?.VITE_API_URL || 'http://localhost:3000/api')}/documents/${doc._id}/download`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="link-button"
-                        style={{ fontSize: '12px' }}
-                      >
-                        Open
-                      </a>
-
-                      {doc.status === DocumentStatus.UPLOADED && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm('Are you sure you want to delete this document?')) {
-                              deleteMutation.mutate(doc._id);
-                            }
-                          }}
+                        <a
+                          href={`${((import.meta as any).env?.VITE_API_URL || 'http://localhost:3000/api')}/documents/${doc._id}/download`}
+                          target="_blank"
+                          rel="noreferrer"
                           className="link-button"
-                          style={{ color: 'var(--color-error)', fontSize: '12px' }}
+                          style={{ fontSize: '12px' }}
                         >
-                          Delete
-                        </button>
-                      )}
+                          Open
+                        </a>
+
+                        {(doc.status === DocumentStatus.UPLOADED || doc.status === DocumentStatus.REJECTED) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm('Are you sure you want to delete this document?')) {
+                                deleteMutation.mutate(doc._id);
+                              }
+                            }}
+                            className="link-button"
+                            style={{ color: 'var(--color-error)', fontSize: '12px' }}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    {doc.reviews && doc.reviews.length > 0 && doc.status === DocumentStatus.REJECTED && (
+                      <div style={{ fontSize: '11px', color: 'var(--color-error)', background: 'rgba(239, 68, 68, 0.05)', padding: '6px 8px', borderRadius: '4px', borderLeft: '2px solid var(--color-error)', alignSelf: 'stretch' }}>
+                        <strong>Feedback:</strong> {doc.reviews[doc.reviews.length - 1].comments || 'No comment provided'}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

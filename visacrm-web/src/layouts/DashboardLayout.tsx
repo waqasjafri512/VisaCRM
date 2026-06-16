@@ -1,6 +1,10 @@
+import { useState, useEffect } from 'react';
 import { Outlet, NavLink, Navigate } from 'react-router-dom';
 import { useUiStore } from '../app/store';
 import { useAuth } from '../features/auth/hooks/useAuth';
+import { getSocket } from '../lib/socket';
+import { api } from '../lib/axios';
+import { toast } from 'react-hot-toast';
 import './DashboardLayout.css';
 
 export function DashboardLayout() {
@@ -11,6 +15,53 @@ export function DashboardLayout() {
     theme, 
     toggleTheme 
   } = useUiStore();
+
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+
+    // Fetch initial notifications
+    api.get('/notifications?limit=10').then((res: any) => {
+      const list = res.data || res || [];
+      setNotifications(list);
+      setUnreadCount(list.filter((n: any) => !n.isRead).length);
+    }).catch(console.error);
+
+    // Socket listeners
+    const socket = getSocket();
+    socket.connect();
+
+    const handleNotification = (notif: any) => {
+      setNotifications((prev) => [notif, ...prev.slice(0, 9)]);
+      setUnreadCount((count) => count + 1);
+      toast.success(
+        <div>
+          <strong>{notif.title}</strong>
+          <div style={{ fontSize: '12px', marginTop: '2px' }}>{notif.message}</div>
+        </div>,
+        { duration: 4000 }
+      );
+    };
+
+    socket.on('notification_received', handleNotification);
+
+    return () => {
+      socket.off('notification_received', handleNotification);
+    };
+  }, [user]);
+
+  const markAllRead = async () => {
+    try {
+      await api.post('/notifications/read-all');
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -96,6 +147,29 @@ export function DashboardLayout() {
             <span className="nav-icon">💰</span>
             <span className="nav-text">Revenue</span>
           </NavLink>
+          <NavLink 
+            to="/analytics" 
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">📈</span>
+            <span className="nav-text">Analytics</span>
+          </NavLink>
+          <NavLink 
+            to="/settings" 
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">⚙️</span>
+            <span className="nav-text">Settings</span>
+          </NavLink>
+          {user?.role === 'SUPER_ADMIN' && (
+            <NavLink 
+              to="/admin/tenants" 
+              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            >
+              <span className="nav-icon">👑</span>
+              <span className="nav-text">Super Admin</span>
+            </NavLink>
+          )}
         </nav>
 
         <div style={{ padding: '16px', borderTop: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '8px' }}>

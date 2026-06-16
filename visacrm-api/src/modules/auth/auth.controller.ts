@@ -60,4 +60,16 @@ export class AuthController {
       tenantId: user.tenantId,
     };
   }
+
+  @Public()
+  @Post('forgot-password')
+  async forgotPassword(@Body('email') email: string, @Req() req: any) {
+    return this.authService.forgotPassword(email, req.tenantId);
+  }
+
+  @Public()
+  @Post('reset-password')
+  async resetPassword(@Body('token') token: string, @Body('password') password: string) {
+    return this.authService.resetPassword(token, password);
+  }
 }

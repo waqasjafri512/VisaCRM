@@ -8,6 +8,6 @@ import { ChatService } from './chat.service';
   imports: [JwtModule.register({})],
   controllers: [ChatController],
   providers: [ChatService, ChatGateway],
-  exports: [ChatService],
+  exports: [ChatService, ChatGateway],
 })
 export class CommunicationModule {}

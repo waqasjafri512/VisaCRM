@@ -470,7 +470,35 @@ export function ApplicationDetailPage() {
                 {isStaff && selectedReviewDocument && (
                   <div className="review-panel" style={{ marginTop: '16px', padding: '16px', border: '1px solid var(--color-border)', borderRadius: '8px' }}>
                     <h5>Review document: {selectedReviewDocument.fileName}</h5>
-                    <p>{selectedReviewDocument.documentLabel}</p>
+                    <p style={{ marginBottom: '12px' }}>{selectedReviewDocument.documentLabel}</p>
+
+                    {/* Inline Document Preview */}
+                    <div className="document-preview-container" style={{ margin: '16px 0', border: '1px solid var(--border-color)', borderRadius: 'var(--border-radius-sm)', overflow: 'hidden', backgroundColor: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
+                      {selectedReviewDocument.mimeType?.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(selectedReviewDocument.fileName) ? (
+                        <img
+                          src={selectedReviewDocument.fileKey}
+                          alt={selectedReviewDocument.documentLabel || 'Document preview'}
+                          style={{ maxWidth: '100%', maxHeight: '500px', objectFit: 'contain' }}
+                        />
+                      ) : selectedReviewDocument.mimeType === 'application/pdf' || /\.pdf$/i.test(selectedReviewDocument.fileName) ? (
+                        <iframe
+                          src={`${selectedReviewDocument.fileKey}#toolbar=0`}
+                          title={selectedReviewDocument.documentLabel || 'Document preview'}
+                          width="100%"
+                          height="500px"
+                          style={{ border: 'none' }}
+                        />
+                      ) : (
+                        <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                          <span style={{ fontSize: '32px', display: 'block', marginBottom: '8px' }}>📄</span>
+                          No inline preview available for this file type.
+                          <a href={selectedReviewDocument.fileKey} target="_blank" rel="noreferrer" className="link-button" style={{ display: 'block', marginTop: '8px' }}>
+                            Open file in new tab
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
                     <label>
                       Review status
                       <select

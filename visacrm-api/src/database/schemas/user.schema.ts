@@ -46,8 +46,11 @@ export class User {
   @Prop()
   dateOfBirth?: Date;
 
-  @Prop()
-  nationality?: string;
+  @Prop({ select: false })
+  resetPasswordToken?: string;
+
+  @Prop({ select: false })
+  resetPasswordExpires?: Date;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

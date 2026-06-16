@@ -100,4 +100,14 @@ export class ChatService {
       { $set: { 'participants.$.lastReadAt': new Date() } }
     );
   }
+
+  async validateRoomAccess(roomId: string, userId: string, tenantId: string) {
+    if (!Types.ObjectId.isValid(roomId)) return false;
+    const room = await this.chatRoomModel.findOne({
+      _id: new Types.ObjectId(roomId),
+      tenantId: new Types.ObjectId(tenantId),
+      'participants.userId': new Types.ObjectId(userId),
+    });
+    return !!room;
+  }
 }

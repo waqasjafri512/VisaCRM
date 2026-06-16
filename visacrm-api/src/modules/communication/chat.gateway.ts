@@ -46,6 +46,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       
       client.data.userId = payload.sub || payload.userId;
       client.data.tenantId = payload.tenantId;
+      
+      // Join user to their personal room for direct notification signals
+      client.join(`user_${client.data.userId}`);
     } catch (err) {
       client.disconnect();
     }
@@ -56,10 +59,22 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @SubscribeMessage('join_room')
-  handleJoinRoom(
+  async handleJoinRoom(
     @ConnectedSocket() client: Socket,
     @MessageBody('roomId') roomId: string,
   ) {
+    const userId = client.data.userId;
+    const tenantId = client.data.tenantId;
+
+    if (!userId || !tenantId) {
+      return { status: 'error', message: 'Unauthorized client' };
+    }
+
+    const hasAccess = await this.chatService.validateRoomAccess(roomId, userId, tenantId);
+    if (!hasAccess) {
+      return { status: 'error', message: 'Access denied to join this room' };
+    }
+
     client.join(roomId);
     return { status: 'joined', roomId };
   }
